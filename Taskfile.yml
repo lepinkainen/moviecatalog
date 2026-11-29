@@ -3,6 +3,8 @@ version: '3'
 vars:
   APP_NAME: moviecatalog
   BUILD_DIR: build
+  LAN_HOST: warmachine
+  LAN_URL: moviecatalog.192-168-1-134.sslip.io
 
 tasks:
   build:
@@ -107,3 +109,84 @@ tasks:
     deps: [web-install]
     cmds:
       - npm --prefix web run build
+
+  # --- warmachine (LAN "production"; dev stays on this laptop) ---------------
+  # Deploys ship code only; the database moves only through db:push / db:pull.
+
+  lan:deploy:
+    desc: Build the Linux binary and install it as a systemd service on warmachine (code only, never data)
+    deps: [build-linux]
+    cmds:
+      - ssh {{.LAN_HOST}} 'sudo install -d -o deploy -g deploy /srv/apps/moviecatalog /srv/data/moviecatalog /srv/backups/moviecatalog'
+      # Upload next to the old binary and rename, so a running service never sees a half-written file.
+      - rsync -az {{.BUILD_DIR}}/{{.APP_NAME}}-linux-amd64 {{.LAN_HOST}}:/srv/apps/moviecatalog/moviecatalog.new
+      - rsync -az deploy/warmachine/ {{.LAN_HOST}}:/srv/apps/moviecatalog/units/
+      - |
+        ssh {{.LAN_HOST}} 'set -e
+          cd /srv/apps/moviecatalog
+          mv moviecatalog.new moviecatalog
+          sudo install -m 644 units/*.service units/*.timer /etc/systemd/system/
+          install -m 644 units/moviecatalog.caddy /srv/caddy/sites/moviecatalog.caddy
+          sudo systemctl daemon-reload
+          sudo systemctl enable --quiet moviecatalog.service moviecatalog-backup.timer
+          sudo systemctl restart moviecatalog.service
+          sudo systemctl start moviecatalog-backup.timer
+          docker exec caddy caddy reload --config /etc/caddy/Caddyfile 2>/dev/null'
+      - task: lan:check
+
+  lan:check:
+    desc: Check that moviecatalog answers on warmachine through Caddy
+    cmds:
+      - |
+        for i in 1 2 3 4 5; do
+          curl -fsS -o /dev/null http://{{.LAN_URL}}/api/items && { echo "up at http://{{.LAN_URL}}/"; exit 0; }
+          sleep 1
+        done
+        echo "moviecatalog is not answering; see task lan:logs" >&2; exit 1
+
+  lan:secrets:
+    desc: Write the API keys from 1Password (op.env) to warmachine and restart the service
+    cmds:
+      # The values go from op to the remote file without being printed. Fail before
+      # touching the server if 1Password returns nothing (e.g. an unapproved prompt).
+      - |
+        set -euo pipefail
+        keys=$(op run --env-file=op.env --no-masking -- env | grep -E '^(OPENAI_API_KEY|TMDB_API_KEY)=.') \
+          || { echo "could not read the API keys from 1Password (approve the op prompt and retry)" >&2; exit 1; }
+        [ "$(printf '%s\n' "$keys" | wc -l | tr -d ' ')" = 2 ] || { echo "expected OPENAI_API_KEY and TMDB_API_KEY from op.env" >&2; exit 1; }
+        printf '%s\n' "$keys" | ssh {{.LAN_HOST}} 'umask 077; cat > /srv/apps/moviecatalog/env && sudo systemctl restart moviecatalog.service && echo "keys installed: $(cut -d= -f1 /srv/apps/moviecatalog/env | tr "\n" " ")"'
+
+  lan:logs:
+    desc: Follow the service log on warmachine
+    cmds:
+      - ssh -t {{.LAN_HOST}} 'journalctl -u moviecatalog -f -n 50'
+
+  db:push:
+    desc: "Seed warmachine with the local database and photos (refuses if the server already has items; FORCE=1 overrides)"
+    cmds:
+      - |
+        set -eu
+        remote_items=$(ssh {{.LAN_HOST}} 'f=/srv/data/moviecatalog/moviecatalog.db; [ -f "$f" ] && sqlite3 -init /dev/null -batch -readonly "$f" "SELECT count(*) FROM items" 2>/dev/null || echo 0')
+        if [ "$remote_items" != 0 ] && [ "${FORCE:-}" != 1 ]; then
+          echo "warmachine already has $remote_items items: it is production now. Use db:pull, or FORCE=1 to overwrite it." >&2
+          exit 1
+        fi
+        # The replica is read-only while sqlite3_rsync runs, so stop the server's writers.
+        ssh {{.LAN_HOST}} 'sudo systemctl stop moviecatalog.service'
+        trap "ssh {{.LAN_HOST}} 'sudo systemctl start moviecatalog.service'" EXIT
+        mise exec -- sqlite3_rsync data/moviecatalog.db {{.LAN_HOST}}:/srv/data/moviecatalog/moviecatalog.db
+        rsync -a --delete data/images/ {{.LAN_HOST}}:/srv/data/moviecatalog/images/
+        echo "pushed $(mise exec -- sqlite3 -init /dev/null -batch -readonly data/moviecatalog.db 'SELECT count(*) FROM items') items"
+
+  db:pull:
+    desc: Replace the local database and photos with warmachine's (stop `task dev` first; keeps data/moviecatalog.pre-pull.db)
+    cmds:
+      - |
+        set -eu
+        if [ -f data/moviecatalog.db ]; then
+          rm -f data/moviecatalog.pre-pull.db
+          mise exec -- sqlite3 -init /dev/null data/moviecatalog.db ".backup data/moviecatalog.pre-pull.db"
+        fi
+        mise exec -- sqlite3_rsync {{.LAN_HOST}}:/srv/data/moviecatalog/moviecatalog.db data/moviecatalog.db
+        rsync -a --delete {{.LAN_HOST}}:/srv/data/moviecatalog/images/ data/images/
+        echo "pulled $(mise exec -- sqlite3 -init /dev/null -batch -readonly data/moviecatalog.db 'SELECT count(*) FROM items') items"

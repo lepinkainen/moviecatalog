@@ -1,0 +1,30 @@
+# moviecatalog on warmachine (LAN "production"). Installed by `task lan:deploy`.
+#
+# Runs as deploy so that sqlite3_rsync over `ssh warmachine` (also deploy) can
+# read and write the database without permission juggling.
+[Unit]
+Description=moviecatalog
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=deploy
+Group=deploy
+ExecStart=/srv/apps/moviecatalog/moviecatalog serve
+WorkingDirectory=/srv/data/moviecatalog
+# Caddy reaches it through host.docker.internal:8101.
+Environment=MOVIECATALOG_ADDR=:8101
+Environment=MOVIECATALOG_DATA_DIR=/srv/data/moviecatalog
+# API keys, written from 1Password by `task lan:secrets`.
+EnvironmentFile=-/srv/apps/moviecatalog/env
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/data/moviecatalog
+
+[Install]
+WantedBy=multi-user.target

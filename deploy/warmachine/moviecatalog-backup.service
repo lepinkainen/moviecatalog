@@ -1,0 +1,17 @@
+# Nightly zip of the database snapshot and photos; fired by moviecatalog-backup.timer.
+# Move -dir to the NAS share once it's mounted on warmachine.
+[Unit]
+Description=moviecatalog backup
+
+[Service]
+Type=oneshot
+User=deploy
+Group=deploy
+ExecStart=/srv/apps/moviecatalog/moviecatalog backup -dir=/srv/backups/moviecatalog -keep=14
+Environment=MOVIECATALOG_DATA_DIR=/srv/data/moviecatalog
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/srv/data/moviecatalog /srv/backups/moviecatalog
