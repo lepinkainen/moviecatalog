@@ -1,2 +1,12 @@
 [tools]
 air = "1"
+
+# sqlite3_rsync (+ sqlite3, sqldiff) from sqlite.org's prebuilt tools bundle,
+# for syncing data/moviecatalog.db with the server. Both ends need >= 3.50.0.
+# Checksums: SHA-256 of the zips after verifying sqlite.org's published SHA3-256.
+[tools."http:sqlite-tools"]
+version = "3.54.1"
+
+[tools."http:sqlite-tools".platforms]
+macos-arm64 = { url = "https://www.sqlite.org/2026/sqlite-tools-osx-arm64-3540100.zip", checksum = "sha256:f5ba6f9c08bcb3b7220dea07238cd3de88b936cf5b956d7fe458bf2ff0782db6" }
+linux-x64 = { url = "https://www.sqlite.org/2026/sqlite-tools-linux-x64-3540100.zip", checksum = "sha256:a21062b333c7d66d7d8c42054c0fab1c1899729185289ad14bd4f25f9f576d14" }
