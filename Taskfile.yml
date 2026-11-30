@@ -1,10 +1,13 @@
 version: '3'
 
+# Local, gitignored settings: LAN_DOMAIN (warmachine's private domain).
+dotenv: ['.env']
+
 vars:
   APP_NAME: moviecatalog
   BUILD_DIR: build
   LAN_HOST: warmachine
-  LAN_URL: moviecatalog.192-168-1-134.sslip.io
+  LAN_URL: movies.{{.LAN_DOMAIN}}
 
 tasks:
   build:
@@ -125,7 +128,13 @@ tasks:
       - ssh {{.LAN_HOST}} 'sudo install -d -o deploy -g deploy /srv/apps/moviecatalog /srv/data/moviecatalog /srv/backups/moviecatalog'
       # Upload next to the old binary and rename, so a running service never sees a half-written file.
       - rsync -az {{.BUILD_DIR}}/{{.APP_NAME}}-linux-amd64 {{.LAN_HOST}}:/srv/apps/moviecatalog/moviecatalog.new
-      - rsync -az deploy/warmachine/ {{.LAN_HOST}}:/srv/apps/moviecatalog/units/
+      # Fill the private domain into the Caddy site, which the repo keeps as {$LAN_DOMAIN}.
+      - |
+        : "${LAN_DOMAIN:?set LAN_DOMAIN in .env, e.g. LAN_DOMAIN=warmachine.example.com}"
+        rm -rf {{.BUILD_DIR}}/warmachine && mkdir -p {{.BUILD_DIR}}/warmachine
+        cp deploy/warmachine/* {{.BUILD_DIR}}/warmachine/
+        sed "s/{\$LAN_DOMAIN}/${LAN_DOMAIN}/g" deploy/warmachine/moviecatalog.caddy > {{.BUILD_DIR}}/warmachine/moviecatalog.caddy
+      - rsync -az --delete {{.BUILD_DIR}}/warmachine/ {{.LAN_HOST}}:/srv/apps/moviecatalog/units/
       - |
         ssh {{.LAN_HOST}} 'set -e
           cd /srv/apps/moviecatalog

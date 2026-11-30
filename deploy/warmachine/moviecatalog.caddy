@@ -1,3 +1,5 @@
-http://moviecatalog.192-168-1-134.sslip.io, http://movies.192-168-1-134.sslip.io {
+# `task lan:deploy` fills in LAN_DOMAIN from .env, so the private domain stays out of the repo.
+http://movies.{$LAN_DOMAIN}, http://moviecatalog.{$LAN_DOMAIN},
+http://movies.192-168-1-134.sslip.io, http://moviecatalog.192-168-1-134.sslip.io {
 	reverse_proxy host.docker.internal:8101
 }
