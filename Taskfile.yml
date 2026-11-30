@@ -47,6 +47,11 @@ tasks:
           rsync -avz --delete site/ "$PUBLISH_HOST:/opt/data/caddy/site/movies/"
         '
 
+  criterion-import:
+    desc: Rebuild internal/criterion/criterion.json from a saved copy of criterion.com/shop/browse/list (default list.html; flags after --, e.g. -- -input=~/Downloads/list.html), TMDB_API_KEY from 1Password
+    cmds:
+      - op run --env-file=op.env -- go run . criterion {{.CLI_ARGS}}
+
   backup:
     desc: Zip the database (a consistent snapshot) and original photos into backups/, with the sqlite3 and zip CLIs
     cmds:

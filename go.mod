@@ -5,6 +5,8 @@ go 1.27
 require (
 	github.com/makiuchi-d/gozxing v0.1.1
 	golang.org/x/image v0.48.0
+	golang.org/x/net v0.63.0
+	golang.org/x/text v0.44.0
 	modernc.org/sqlite v1.62.0
 )
 

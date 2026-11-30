@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/lepinkainen/moviecatalog/internal/backup"
+	"github.com/lepinkainen/moviecatalog/internal/criterion"
 	"github.com/lepinkainen/moviecatalog/internal/db"
 	"github.com/lepinkainen/moviecatalog/internal/export"
 	"github.com/lepinkainen/moviecatalog/internal/identify"
@@ -58,8 +60,9 @@ const usage = `Usage:
   moviecatalog [serve]                 run the server (configured by environment variables)
   moviecatalog export [flags]          write the library as a read-only static site
   moviecatalog backup [flags]          zip the database and original photos
+  moviecatalog criterion [flags]       import the Criterion Collection list from a saved page
 
-Run "moviecatalog export -h" or "moviecatalog backup -h" for the flags.
+Run "moviecatalog <command> -h" for the flags.
 `
 
 func main() {
@@ -76,6 +79,8 @@ func main() {
 		err = runExport(log, args)
 	case "backup":
 		err = runBackup(log, args)
+	case "criterion":
+		err = runCriterion(log, args)
 	case "-h", "-help", "--help", "help":
 		fmt.Print(usage)
 		return
@@ -285,5 +290,78 @@ func run(log *slog.Logger) error {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	return nil
+}
+
+// runCriterion parses a saved copy of the Criterion list page, matches the
+// films to TMDB and writes the JSON that the binary embeds.
+func runCriterion(log *slog.Logger, args []string) error {
+	flags := flag.NewFlagSet("criterion", flag.ContinueOnError)
+	flags.Usage = func() {
+		fmt.Fprint(flags.Output(), `Usage: moviecatalog criterion [flags]
+
+Reads the Criterion Collection list from a page saved in a browser (the site's
+Cloudflare challenge blocks plain downloads) from `+criterion.SourceURL+`,
+matches each film to a TMDB movie and writes the list as JSON. Films already
+matched in the existing output keep their TMDB id without a search, so ids
+corrected by hand survive. Needs TMDB_API_KEY.
+
+Flags:
+`)
+		flags.PrintDefaults()
+	}
+	in := flags.String("input", "list.html", "the saved list page")
+	out := flags.String("output", "internal/criterion/criterion.json", "JSON file to write")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if flags.NArg() > 0 {
+		flags.Usage()
+		return fmt.Errorf("unexpected arguments: %v", flags.Args())
+	}
+	key := os.Getenv("TMDB_API_KEY")
+	if key == "" {
+		return errors.New("TMDB_API_KEY is not set")
+	}
+
+	f, err := os.Open(*in)
+	if err != nil {
+		return err
+	}
+	releases, err := criterion.Parse(f)
+	f.Close()
+	if err != nil {
+		return fmt.Errorf("%s: %w", *in, err)
+	}
+
+	var previous criterion.List
+	if b, err := os.ReadFile(*out); err == nil {
+		if err := json.Unmarshal(b, &previous); err != nil {
+			return fmt.Errorf("%s: %w", *out, err)
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	tmdb := &identify.TMDB{APIKey: key, HTTP: &http.Client{Timeout: 30 * time.Second}}
+	sum, err := criterion.Match(ctx, tmdb, releases, previous.Releases, 8)
+	if err != nil {
+		return err
+	}
+	for _, t := range sum.UnmatchedTitles {
+		log.Info("no TMDB match", "film", t)
+	}
+
+	b, err := json.MarshalIndent(criterion.List{Source: criterion.SourceURL, Releases: releases}, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(*out, append(b, '\n'), 0o644); err != nil {
+		return err
+	}
+	log.Info("imported Criterion list", "output", *out, "releases", len(releases), "films", sum.Films,
+		"reused", sum.Reused, "matched", sum.Matched, "unmatched", sum.Unmatched)
 	return nil
 }

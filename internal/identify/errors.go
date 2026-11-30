@@ -32,6 +32,10 @@ func isTransient(err error) bool {
 	return errors.As(err, &t)
 }
 
+// IsTransient reports whether err is worth retrying after a pause, for
+// callers outside the worker that use the TMDB client.
+func IsTransient(err error) bool { return isTransient(err) }
+
 func isBadCapture(err error) bool {
 	var b *badCaptureError
 	return errors.As(err, &b)
