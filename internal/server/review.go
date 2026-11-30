@@ -29,9 +29,11 @@ type titleEdit struct {
 }
 
 type itemEdit struct {
-	Format *string      `json:"format"`
-	Notes  *string      `json:"notes"`
-	Titles *[]titleEdit `json:"titles"`
+	Format *string `json:"format"`
+	Notes  *string `json:"notes"`
+	// CriterionEdition marks the disc as a Criterion Collection release.
+	CriterionEdition *bool        `json:"criterion_edition"`
+	Titles           *[]titleEdit `json:"titles"`
 }
 
 // handleUpdateItem applies a manual correction; an empty body approves the item as is.
@@ -48,7 +50,7 @@ func (s *Server) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	edit := db.ItemEdit{Format: body.Format, Notes: body.Notes}
+	edit := db.ItemEdit{Format: body.Format, Notes: body.Notes, CriterionEdition: body.CriterionEdition}
 	if body.Format != nil && !slices.Contains(db.Formats, *body.Format) {
 		s.writeError(w, http.StatusBadRequest, "format must be one of "+strings.Join(db.Formats, ", "))
 		return

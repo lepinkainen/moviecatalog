@@ -99,7 +99,7 @@
       <dt>Status</dt>
       <dd>{statusLabel(item.status)}</dd>
       <dt>Format</dt>
-      <dd>{item.format ?? '—'}</dd>
+      <dd>{item.format ?? '—'}{item.criterion_edition ? ' · Criterion Collection edition' : ''}</dd>
       <dt>Confidence</dt>
       <dd>{item.confidence ?? '—'}</dd>
       <dt>Barcode</dt>
@@ -118,8 +118,12 @@
             {:else}
               <span class="review">no TMDB match</span>
             {/if}
-            {#if t.criterion.length > 0}
-              · <CriterionLink editions={t.criterion} upgrade={item.format === 'DVD'} />
+            {#if t.criterion.length > 0 || (item.criterion_edition && t.media_type === 'movie')}
+              · <CriterionLink
+                editions={t.criterion}
+                owned={item.criterion_edition}
+                upgrade={item.format === 'DVD'}
+              />
             {/if}
             {#if t.series}
               · <a href="#/library?q={encodeURIComponent(t.series.name)}">{t.series.name}</a>

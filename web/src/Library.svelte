@@ -176,7 +176,9 @@
 
   const notInLibrary = $derived((items ?? []).filter((i) => i.status === 'captured' || i.titles.length === 0).length);
 
-  const hasCriterion = (e: Entry) => e.title.criterion.length > 0;
+  /** A disc on the shelf is a Criterion edition. */
+  const ownsCriterion = (e: Entry) => e.items.some((i) => i.criterion_edition);
+  const hasCriterion = (e: Entry) => e.title.criterion.length > 0 || ownsCriterion(e);
   const criterionCount = $derived(
     entries.filter((e) => (kind === 'all' || e.title.media_type === kind) && hasCriterion(e)).length,
   );
@@ -415,8 +417,11 @@
                 {#if entry.title.media_type === 'tv'}· {seasonsLabel(entry.seasons) ?? 'series'}{/if}
                 {#if hasCriterion(entry)}<span
                     class="criterion"
-                    class:upgrade={entry.best === 'DVD'}
-                    title="There is a Criterion Collection edition">· Criterion</span
+                    class:upgrade={entry.best === 'DVD' && !ownsCriterion(entry)}
+                    title={ownsCriterion(entry)
+                      ? 'You own the Criterion Collection edition'
+                      : 'There is a Criterion Collection edition'}
+                    >· {ownsCriterion(entry) ? 'Own Criterion' : 'Criterion'}</span
                   >{/if}
                 {#if entry.unconfirmed}<span class="review">· in review</span>{/if}
               </span>
@@ -459,7 +464,9 @@
         <p class="muted">
           {t.media_type === 'tv' ? 'Series' : 'Movie'}
           {#if tmdb}· <a href={tmdb} target="_blank" rel="noopener">TMDB</a>{:else}· no TMDB match{/if}
-          {#if t.criterion.length > 0}· <CriterionLink editions={t.criterion} upgrade={current.best === 'DVD'} />{/if}
+          {#if hasCriterion(current)}
+            · <CriterionLink editions={t.criterion} owned={ownsCriterion(current)} upgrade={current.best === 'DVD'} />
+          {/if}
         </p>
         <p>
           Best owned: <strong>{current.best ?? 'unknown format'}</strong>
@@ -481,7 +488,7 @@
               {#if readonly}
                 <div class="disc">
                   <span class="text">
-                    <strong>{item.format ?? 'Unknown format'}</strong>
+                    <strong>{item.format ?? 'Unknown format'}{item.criterion_edition ? ' · Criterion' : ''}</strong>
                     {#if item.titles.length > 1}<span class="muted">{titleLine(item)}</span>{/if}
                     {#if discSeasons(item, current)}<span class="muted">{discSeasons(item, current)}</span>{/if}
                   </span>
@@ -490,7 +497,10 @@
                 <a class="disc" href="#/items/{item.id}">
                   {#if front}<img src={thumb(front, 160)} alt="" loading="lazy" />{:else}<span class="noimg"></span>{/if}
                   <span class="text">
-                    <span><strong>{item.format ?? 'Unknown format'}</strong> <span class="muted">#{item.id}</span></span>
+                    <span
+                      ><strong>{item.format ?? 'Unknown format'}{item.criterion_edition ? ' · Criterion' : ''}</strong>
+                      <span class="muted">#{item.id}</span></span
+                    >
                     {#if item.titles.length > 1}<span class="muted">{titleLine(item)}</span>{/if}
                     {#if discSeasons(item, current)}<span class="muted">{discSeasons(item, current)}</span>{/if}
                     {#if item.notes}<span class="muted">{item.notes}</span>{/if}

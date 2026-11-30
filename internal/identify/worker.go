@@ -185,6 +185,7 @@ func (w *Worker) process(ctx context.Context, item *db.Item) error {
 		ident.Titles = append(ident.Titles, title)
 	}
 	ident.Notes = guess.Notes
+	ident.CriterionEdition = guess.CriterionEdition
 
 	if err := w.store.SaveIdentification(ctx, item.ID, item.Revision, ident); err != nil {
 		return err

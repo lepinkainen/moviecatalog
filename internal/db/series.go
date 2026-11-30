@@ -72,6 +72,8 @@ type OwnedCopy struct {
 	ItemID  int64   `json:"item_id"`
 	Format  *string `json:"format"`
 	Status  string  `json:"status"`
+	// CriterionEdition: the disc is a Criterion Collection release.
+	CriterionEdition bool `json:"criterion_edition"`
 }
 
 // OwnedCopies returns the discs holding any of the given TMDB movies, best
@@ -86,7 +88,7 @@ func (s *Store) OwnedCopies(ctx context.Context, tmdbIDs []int64) ([]OwnedCopy, 
 		args = append(args, id)
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT t.id, t.tmdb_id, i.id, i.format, i.status
+		`SELECT t.id, t.tmdb_id, i.id, i.format, i.status, i.criterion_edition
 		   FROM titles t
 		   JOIN item_titles it ON it.title_id = t.id
 		   JOIN items i ON i.id = it.item_id
@@ -102,7 +104,7 @@ func (s *Store) OwnedCopies(ctx context.Context, tmdbIDs []int64) ([]OwnedCopy, 
 	var copies []OwnedCopy
 	for rows.Next() {
 		var c OwnedCopy
-		if err := rows.Scan(&c.TitleID, &c.TMDBID, &c.ItemID, &c.Format, &c.Status); err != nil {
+		if err := rows.Scan(&c.TitleID, &c.TMDBID, &c.ItemID, &c.Format, &c.Status, &c.CriterionEdition); err != nil {
 			return nil, fmt.Errorf("owned copies: %w", err)
 		}
 		copies = append(copies, c)

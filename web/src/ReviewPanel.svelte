@@ -27,6 +27,7 @@
   const initial = untrack(() => item);
   let format = $state(initial.format ?? '');
   let notes = $state(initial.notes);
+  let criterionEdition = $state(initial.criterion_edition);
   let titles = $state<TitleEdit[]>(initial.titles.map(titleEdit));
 
   let searchType = $state<'movie' | 'tv'>(initial.titles[0]?.media_type ?? 'movie');
@@ -41,6 +42,7 @@
   const dirty = $derived(
     format !== (item.format ?? '') ||
       notes !== item.notes ||
+      criterionEdition !== item.criterion_edition ||
       JSON.stringify(titles.map(editKey)) !== JSON.stringify(item.titles.map(editKey)),
   );
 
@@ -126,7 +128,12 @@
   const save = () =>
     run(async () => {
       const wasReview = item.status === 'needs_review';
-      const saved = await updateItem(item.id, { format: format || undefined, notes, titles });
+      const saved = await updateItem(item.id, {
+        format: format || undefined,
+        notes,
+        criterion_edition: criterionEdition,
+        titles,
+      });
       if (wasReview) await next();
       else onchanged(saved);
     });
@@ -268,6 +275,11 @@
     </ul>
   {/if}
 
+  <label class="check">
+    <input type="checkbox" bind:checked={criterionEdition} />
+    Criterion Collection edition
+  </label>
+
   <label class="field">
     <span class="name">Notes</span>
     <input type="text" bind:value={notes} placeholder="For example: Steelbook, region 1" />
@@ -319,6 +331,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
+  }
+
+  .check {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .name {

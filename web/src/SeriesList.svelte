@@ -102,8 +102,12 @@
               {part.title}
             {/if}
             <span class="muted">{part.year ?? 'date not announced'}</span>
-            {#if part.criterion.length > 0}
-              <CriterionLink editions={part.criterion} upgrade={best?.format === 'DVD'} />
+            {#if part.criterion.length > 0 || part.copies.some((c) => c.criterion_edition)}
+              <CriterionLink
+                editions={part.criterion}
+                owned={part.copies.some((c) => c.criterion_edition)}
+                upgrade={best?.format === 'DVD'}
+              />
             {/if}
           </span>
           <span class="state">

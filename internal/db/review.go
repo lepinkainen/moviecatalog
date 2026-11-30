@@ -15,7 +15,9 @@ var Formats = []string{"DVD", "Blu-ray", "UHD"}
 type ItemEdit struct {
 	Format *string
 	Notes  *string
-	Titles *[]TitleInput
+	// CriterionEdition sets whether the disc is a Criterion Collection release.
+	CriterionEdition *bool
+	Titles           *[]TitleInput
 }
 
 // ApplyReview stores a manual correction and marks the item as identified:
@@ -51,6 +53,11 @@ func (s *Store) ApplyReview(ctx context.Context, itemID int64, edit ItemEdit) er
 	if edit.Notes != nil {
 		if _, err := tx.ExecContext(ctx, `UPDATE items SET notes = ? WHERE id = ?`, *edit.Notes, itemID); err != nil {
 			return fmt.Errorf("update notes: %w", err)
+		}
+	}
+	if edit.CriterionEdition != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE items SET criterion_edition = ? WHERE id = ?`, *edit.CriterionEdition, itemID); err != nil {
+			return fmt.Errorf("update criterion edition: %w", err)
 		}
 	}
 	if _, err := tx.ExecContext(ctx,

@@ -46,12 +46,14 @@ type TitleInput struct {
 
 // Identification is the outcome of the pipeline for one item.
 type Identification struct {
-	Format        string
-	Barcode       string // empty when unreadable
-	Confidence    string
-	Notes         string
-	ReviewReasons []string // non-empty sends the item to review
-	Titles        []TitleInput
+	Format     string
+	Barcode    string // empty when unreadable
+	Confidence string
+	Notes      string
+	// CriterionEdition: the case is a Criterion Collection release.
+	CriterionEdition bool
+	ReviewReasons    []string // non-empty sends the item to review
+	Titles           []TitleInput
 }
 
 func nullable(s string) any {
@@ -127,9 +129,9 @@ func (s *Store) SaveIdentification(ctx context.Context, itemID, revision int64, 
 
 	// Written first so the transaction holds the write lock before anything is read.
 	if err := updateCurrent(ctx, tx,
-		`UPDATE items SET format = ?, barcode = ?, confidence = ?, notes = ?, checkpoint = NULL
+		`UPDATE items SET format = ?, barcode = ?, confidence = ?, notes = ?, criterion_edition = ?, checkpoint = NULL
 		  WHERE id = ? AND revision = ? AND status = ?`,
-		nullable(ident.Format), nullable(ident.Barcode), nullable(ident.Confidence), ident.Notes,
+		nullable(ident.Format), nullable(ident.Barcode), nullable(ident.Confidence), ident.Notes, ident.CriterionEdition,
 		itemID, revision, StatusCaptured); err != nil {
 		if errors.Is(err, ErrStale) {
 			return err

@@ -26,6 +26,8 @@ type Guess struct {
 	Titles     []GuessTitle `json:"titles"`
 	Confidence string       `json:"confidence"`
 	Notes      string       `json:"notes"`
+	// CriterionEdition: the case is a Criterion Collection release.
+	CriterionEdition bool `json:"criterion_edition"`
 }
 
 // GuessTitle is one movie or series in a Guess.
@@ -44,7 +46,7 @@ type object = map[string]any
 
 var guessSchema = object{
 	"type": "object", "additionalProperties": false,
-	"required": []string{"format", "titles", "confidence", "notes"},
+	"required": []string{"format", "titles", "confidence", "notes", "criterion_edition"},
 	"properties": object{
 		"format": object{"type": "string", "enum": []string{"DVD", "Blu-ray", "UHD"}},
 		"titles": object{"type": "array", "items": object{
@@ -59,8 +61,9 @@ var guessSchema = object{
 				"complete_series": object{"type": "boolean"},
 			},
 		}},
-		"confidence": object{"type": "string", "enum": []string{"high", "medium", "low"}},
-		"notes":      object{"type": "string"},
+		"confidence":        object{"type": "string", "enum": []string{"high", "medium", "low"}},
+		"notes":             object{"type": "string"},
+		"criterion_edition": object{"type": "boolean"},
 	},
 }
 
@@ -75,7 +78,8 @@ Report:
   - seasons: for TV, the season numbers this release holds, e.g. [2] or [1, 2, 3]; British "Series 2" is season 2. Null for movies, or when the case does not say which seasons.
   - complete_series: true when a TV release is sold as the complete series; otherwise false.
 - confidence: how sure you are of the identification as a whole.
-- notes: one short sentence, only when something is uncertain; otherwise empty.`
+- notes: one short sentence, only when something is uncertain; otherwise empty.
+- criterion_edition: true when this release is from The Criterion Collection (its "C" logo, "The Criterion Collection" or a Criterion spine number on the case); otherwise false.`
 
 var pickSchema = object{
 	"type": "object", "additionalProperties": false,

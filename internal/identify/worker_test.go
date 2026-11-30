@@ -686,3 +686,38 @@ func TestIdentifyUnreadablePhotoGoesStraightToReview(t *testing.T) {
 		t.Errorf("LLM was asked about an unreadable photo")
 	}
 }
+
+func TestIdentifyStoresCriterionEdition(t *testing.T) {
+	fx := newFixture(t)
+	id := fx.capture(t, nil)
+	guess := movieGuess("Seven Samurai", 1954)
+	guess.CriterionEdition = true
+	fx.fakes.guess = guess
+	fx.fakes.results["movie|Seven Samurai|1954"] = []map[string]any{result(346, "Seven Samurai", "1954-04-26")}
+
+	if err := fx.process(t); err != nil {
+		t.Fatal(err)
+	}
+	if item := fx.item(t, id); !item.CriterionEdition {
+		t.Error("criterion_edition not saved from the guess")
+	}
+
+	// A person can clear it, and an edit that leaves it out keeps it.
+	off := false
+	if err := fx.store.ApplyReview(context.Background(), id, db.ItemEdit{CriterionEdition: &off}); err != nil {
+		t.Fatal(err)
+	}
+	if item := fx.item(t, id); item.CriterionEdition {
+		t.Error("criterion_edition not cleared by review")
+	}
+	on, notes := true, "spine 2"
+	if err := fx.store.ApplyReview(context.Background(), id, db.ItemEdit{CriterionEdition: &on}); err != nil {
+		t.Fatal(err)
+	}
+	if err := fx.store.ApplyReview(context.Background(), id, db.ItemEdit{Notes: &notes}); err != nil {
+		t.Fatal(err)
+	}
+	if item := fx.item(t, id); !item.CriterionEdition {
+		t.Error("criterion_edition lost by an edit that left it out")
+	}
+}

@@ -34,6 +34,8 @@ export interface Item {
   format: string | null;
   barcode: string | null;
   notes: string;
+  /** The disc is itself a Criterion Collection release. */
+  criterion_edition: boolean;
   confidence: 'high' | 'medium' | 'low' | null;
   review_reason: string | null;
   images: ItemImage[];
@@ -44,7 +46,7 @@ export interface Item {
  * The part of an item the library needs. The static export has only these
  * fields, without photos or notes.
  */
-export type LibraryItem = Pick<Item, 'id' | 'captured_at' | 'status' | 'format' | 'titles'> &
+export type LibraryItem = Pick<Item, 'id' | 'captured_at' | 'status' | 'format' | 'criterion_edition' | 'titles'> &
   Partial<Pick<Item, 'images' | 'notes'>>;
 
 export const FORMATS = ['DVD', 'Blu-ray', 'UHD'] as const;
@@ -92,6 +94,7 @@ export function titleEdit(t: TitleEdit): TitleEdit {
 export interface ItemEdit {
   format?: string;
   notes?: string;
+  criterion_edition?: boolean;
   titles?: TitleEdit[];
 }
 
@@ -261,7 +264,8 @@ export interface ShowSeason {
   wanted: boolean;
 }
 
-export type OwnedCopy = { item_id: number; format: string | null; status: string };
+/** criterion_edition is set for movie discs only. */
+export type OwnedCopy = { item_id: number; format: string | null; status: string; criterion_edition?: boolean };
 
 /** Loads a series' seasons; null when they are not available (the static export without TMDB). */
 export type ShowLoader = (tmdbId: number) => Promise<Show | null>;

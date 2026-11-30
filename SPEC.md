@@ -171,8 +171,13 @@ this?" while looking at a disc sale in another tab.
     browser, since criterion.com's Cloudflare challenge blocks scripts. Films
     are matched to TMDB ids at import time, so the hint joins on the TMDB id;
     TV series, anthologies and box sets are not matched.
-  - The catalogue doesn't know whether the disc owned *is* the Criterion
-    edition, so a Criterion Blu-ray still shows the mark (without the upgrade).
+  - A disc that *is* a Criterion edition is marked on the item
+    (`criterion_edition`): identification reads it off the case (the "C" logo,
+    "The Criterion Collection", a spine number), and the review form has a
+    checkbox for it. Owning one turns the mark into "Own Criterion" with no
+    upgrade nudge, and counts for the Criterion filter even when the movie is
+    not on the imported list. Barcodes are not used: licensed Criterion
+    releases often carry the licensor's barcode.
   - The collection is looked up in the background (`GET /movie/{id}`) for every
     matched movie, however it was saved, including titles saved before series
     existed. TMDB's collections are curated by its users, so coverage is uneven,

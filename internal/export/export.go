@@ -79,7 +79,9 @@ type Item struct {
 	CapturedAt string  `json:"captured_at"`
 	Status     string  `json:"status"`
 	Format     *string `json:"format"`
-	Titles     []Title `json:"titles"`
+	// CriterionEdition: the disc is a Criterion Collection release.
+	CriterionEdition bool    `json:"criterion_edition"`
+	Titles           []Title `json:"titles"`
 }
 
 // Title is a movie or series on a disc.
@@ -174,7 +176,7 @@ func collect(ctx context.Context, store *db.Store, opts Options, log *slog.Logge
 			continue
 		}
 		item := Item{ID: it.ID, CapturedAt: it.CapturedAt.Local().Format("2006-01-02"), Status: it.Status,
-			Format: it.Format, Titles: make([]Title, 0, len(it.Titles))}
+			Format: it.Format, CriterionEdition: it.CriterionEdition, Titles: make([]Title, 0, len(it.Titles))}
 		for _, t := range it.Titles {
 			title := Title{ID: t.ID, TMDBID: t.TMDBID, MediaType: t.MediaType, Title: t.Title,
 				OriginalTitle: t.OriginalTitle, Year: t.Year, PosterPath: t.PosterPath,

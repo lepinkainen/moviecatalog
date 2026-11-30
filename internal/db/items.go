@@ -44,6 +44,8 @@ type Item struct {
 	Format     *string   `json:"format"`
 	Barcode    *string   `json:"barcode"`
 	Notes      string    `json:"notes"`
+	// CriterionEdition says the disc is itself a Criterion Collection release.
+	CriterionEdition bool `json:"criterion_edition"`
 	// Confidence is the identification's own estimate: high, medium or low.
 	Confidence *string `json:"confidence"`
 	// ReviewReason says why a needs_review item needs a human.
@@ -136,12 +138,12 @@ func (s *Store) CreateItem(ctx context.Context, now time.Time, save func(itemID 
 	return s.GetItem(ctx, id)
 }
 
-const itemColumns = `id, captured_at, status, format, barcode, notes, confidence, review_reason, revision`
+const itemColumns = `id, captured_at, status, format, barcode, notes, criterion_edition, confidence, review_reason, revision`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
 	var capturedAt string
-	if err := row.Scan(&it.ID, &capturedAt, &it.Status, &it.Format, &it.Barcode, &it.Notes, &it.Confidence,
+	if err := row.Scan(&it.ID, &capturedAt, &it.Status, &it.Format, &it.Barcode, &it.Notes, &it.CriterionEdition, &it.Confidence,
 		&it.ReviewReason, &it.Revision); err != nil {
 		return nil, err
 	}
