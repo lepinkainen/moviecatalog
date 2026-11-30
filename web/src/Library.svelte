@@ -17,6 +17,7 @@
     type Title,
   } from './api';
   import SeasonList from './SeasonList.svelte';
+  import CriterionLink from './CriterionLink.svelte';
   import SeriesList from './SeriesList.svelte';
 
   /**
@@ -80,6 +81,8 @@
   let query = $state('');
   let format = $state<FormatFilter>('all');
   let kind = $state<Kind>('all');
+  /** Only titles with a Criterion edition; with the DVD filter, the upgrade list. */
+  let criterionOnly = $state(false);
   let sort = $state<Sort>('title');
   let searchInput = $state<HTMLInputElement>();
   let panel = $state<HTMLElement>();
@@ -173,7 +176,13 @@
 
   const notInLibrary = $derived((items ?? []).filter((i) => i.status === 'captured' || i.titles.length === 0).length);
 
-  const kindMatches = $derived(entries.filter((e) => kind === 'all' || e.title.media_type === kind));
+  const hasCriterion = (e: Entry) => e.title.criterion.length > 0;
+  const criterionCount = $derived(
+    entries.filter((e) => (kind === 'all' || e.title.media_type === kind) && hasCriterion(e)).length,
+  );
+  const kindMatches = $derived(
+    entries.filter((e) => (kind === 'all' || e.title.media_type === kind) && (!criterionOnly || hasCriterion(e))),
+  );
 
   const formatCounts = $derived.by(() => {
     const c: Record<string, number> = { all: kindMatches.length };
@@ -323,6 +332,17 @@
           <button aria-pressed={kind === k.key} onclick={() => (kind = k.key)}>{k.label}</button>
         {/each}
       </div>
+      {#if criterionCount > 0 || criterionOnly}
+        <div class="group">
+          <button
+            aria-pressed={criterionOnly}
+            title="Only titles with a Criterion Collection edition"
+            onclick={() => (criterionOnly = !criterionOnly)}
+          >
+            Criterion <span class="n">{criterionCount}</span>
+          </button>
+        </div>
+      {/if}
       <label class="sort">
         Sort
         <select bind:value={sort}>
@@ -346,7 +366,9 @@
         <div class="verdict" role="status">
           <strong>Not in your collection</strong>
           <span class="muted">
-            Nothing matches “{query.trim()}”{format !== 'all' || kind !== 'all' ? ' with the current filters' : ''}.
+            Nothing matches “{query.trim()}”{format !== 'all' || kind !== 'all' || criterionOnly
+              ? ' with the current filters'
+              : ''}.
           </span>
         </div>
       {:else}
@@ -391,6 +413,11 @@
               <span class="meta">
                 {entry.title.year ?? '—'}
                 {#if entry.title.media_type === 'tv'}· {seasonsLabel(entry.seasons) ?? 'series'}{/if}
+                {#if hasCriterion(entry)}<span
+                    class="criterion"
+                    class:upgrade={entry.best === 'DVD'}
+                    title="There is a Criterion Collection edition">· Criterion</span
+                  >{/if}
                 {#if entry.unconfirmed}<span class="review">· in review</span>{/if}
               </span>
             </a>
@@ -432,6 +459,7 @@
         <p class="muted">
           {t.media_type === 'tv' ? 'Series' : 'Movie'}
           {#if tmdb}· <a href={tmdb} target="_blank" rel="noopener">TMDB</a>{:else}· no TMDB match{/if}
+          {#if t.criterion.length > 0}· <CriterionLink editions={t.criterion} upgrade={current.best === 'DVD'} />{/if}
         </p>
         <p>
           Best owned: <strong>{current.best ?? 'unknown format'}</strong>
@@ -660,6 +688,12 @@
 
   .series {
     overflow-wrap: anywhere;
+  }
+
+  /* Owned only on DVD with a Criterion edition out: the upgrade worth making. */
+  .criterion.upgrade {
+    color: var(--accent-2-text);
+    font-weight: 600;
   }
 
   .review,

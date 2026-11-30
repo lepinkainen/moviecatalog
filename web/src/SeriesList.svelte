@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CriterionLink from './CriterionLink.svelte';
   import { createWant, getSeries, posterURL, type Series, type SeriesLoader, type SeriesPart } from './api';
 
   /**
@@ -101,6 +102,9 @@
               {part.title}
             {/if}
             <span class="muted">{part.year ?? 'date not announced'}</span>
+            {#if part.criterion.length > 0}
+              <CriterionLink editions={part.criterion} upgrade={best?.format === 'DVD'} />
+            {/if}
           </span>
           <span class="state">
             {#if best}

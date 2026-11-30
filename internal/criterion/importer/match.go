@@ -1,4 +1,4 @@
-package criterion
+package importer
 
 import (
 	"context"
@@ -11,6 +11,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/lepinkainen/moviecatalog/internal/criterion"
 	"github.com/lepinkainen/moviecatalog/internal/db"
 	"github.com/lepinkainen/moviecatalog/internal/identify"
 )
@@ -29,7 +30,7 @@ type MatchSummary struct {
 // Match fills TMDBID for every film in releases. A film found in previous
 // (an earlier import, by Criterion URL) keeps its id without a search, so a
 // corrected id in the JSON survives re-imports. Box sets are left alone.
-func Match(ctx context.Context, tmdb Searcher, releases []Release, previous []Release, workers int) (MatchSummary, error) {
+func Match(ctx context.Context, tmdb Searcher, releases []criterion.Release, previous []criterion.Release, workers int) (MatchSummary, error) {
 	known := make(map[string]*int64, len(previous))
 	for _, p := range previous {
 		if p.TMDBID != nil {
@@ -41,7 +42,7 @@ func Match(ctx context.Context, tmdb Searcher, releases []Release, previous []Re
 	var todo []int
 	for i := range releases {
 		r := &releases[i]
-		if r.Kind != KindFilm {
+		if r.Kind != criterion.KindFilm {
 			continue
 		}
 		sum.Films++
@@ -109,7 +110,7 @@ func Match(ctx context.Context, tmdb Searcher, releases []Release, previous []Re
 // matchOne searches TMDB for a film. It searches with the year first, then
 // without it (TMDB's release year sometimes differs from Criterion's), and
 // accepts only a candidate whose title agrees and whose year is within one.
-func matchOne(ctx context.Context, tmdb Searcher, r Release) (*int64, error) {
+func matchOne(ctx context.Context, tmdb Searcher, r criterion.Release) (*int64, error) {
 	if r.Year == nil {
 		return nil, nil // anthologies and compilations; too ambiguous to match
 	}

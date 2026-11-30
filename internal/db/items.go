@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/lepinkainen/moviecatalog/internal/criterion"
 )
 
 // ErrNotFound is returned when a requested row does not exist.
@@ -66,6 +68,17 @@ type Title struct {
 	Series *Series `json:"series"`
 	// Seasons are the seasons of a series this item holds; empty when it does not say.
 	Seasons []int `json:"seasons"`
+	// Criterion lists the movie's Criterion Collection releases, from the
+	// embedded list; empty for series and unmatched titles.
+	Criterion []criterion.Edition `json:"criterion"`
+}
+
+// criterionEditions returns the Criterion releases of a title, never nil.
+func criterionEditions(mediaType string, tmdbID *int64) []criterion.Edition {
+	if mediaType != MediaMovie || tmdbID == nil {
+		return []criterion.Edition{}
+	}
+	return criterion.Editions(*tmdbID)
 }
 
 // Image is a stored photo of an item.
@@ -281,6 +294,7 @@ func (s *Store) queryTitles(ctx context.Context, clause string, args ...any) ([]
 		}
 		// Never nil, so the JSON has a list the UI can use as is.
 		t.Seasons = append([]int{}, splitSeasons(seasons)...)
+		t.Criterion = criterionEditions(t.MediaType, t.TMDBID)
 		titles = append(titles, t)
 	}
 	if err := rows.Err(); err != nil {

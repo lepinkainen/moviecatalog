@@ -7,6 +7,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/lepinkainen/moviecatalog/internal/criterion"
 	"github.com/lepinkainen/moviecatalog/internal/db"
 	"github.com/lepinkainen/moviecatalog/internal/identify"
 )
@@ -34,6 +35,8 @@ type Part struct {
 	Copies  []db.OwnedCopy `json:"copies"`
 	// Wanted says the movie is on the wishlist.
 	Wanted bool `json:"wanted"`
+	// Criterion lists the movie's Criterion Collection releases.
+	Criterion []criterion.Edition `json:"criterion"`
 }
 
 // TMDBIDs returns the TMDB ids of a collection's movies.
@@ -69,7 +72,7 @@ func Assemble(c *identify.Collection, copies []db.OwnedCopy, wanted map[int64]bo
 	for _, p := range c.Parts {
 		part := Part{TMDBID: p.ID, Title: p.Title, Year: p.Year, ReleaseDate: p.ReleaseDate,
 			PosterPath: p.PosterPath, Released: p.ReleaseDate != "" && p.ReleaseDate <= today, Copies: []db.OwnedCopy{},
-			Wanted: wanted[p.ID]}
+			Wanted: wanted[p.ID], Criterion: criterion.Editions(p.ID)}
 		for _, c := range copies {
 			if c.TMDBID == p.ID {
 				part.Copies = append(part.Copies, c)

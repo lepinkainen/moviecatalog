@@ -3,6 +3,7 @@
   import { getItem, listRuns, statusLabel, thumb, type Item, type Run } from './api';
   import ReviewPanel from './ReviewPanel.svelte';
   import SeasonList from './SeasonList.svelte';
+  import CriterionLink from './CriterionLink.svelte';
   import SeriesList from './SeriesList.svelte';
 
   let { id }: { id: number } = $props();
@@ -116,6 +117,9 @@
               <a href={tmdbURL(t.media_type, t.tmdb_id)} target="_blank" rel="noopener">TMDB {t.tmdb_id}</a>
             {:else}
               <span class="review">no TMDB match</span>
+            {/if}
+            {#if t.criterion.length > 0}
+              · <CriterionLink editions={t.criterion} upgrade={item.format === 'DVD'} />
             {/if}
             {#if t.series}
               · <a href="#/library?q={encodeURIComponent(t.series.name)}">{t.series.name}</a>

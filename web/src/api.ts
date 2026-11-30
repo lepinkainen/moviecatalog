@@ -17,6 +17,14 @@ export interface Title {
   series: { id: number; name: string } | null;
   /** For a series: the seasons this disc holds; empty when it does not say. */
   seasons: number[];
+  /** The movie's Criterion Collection releases; empty for series and unmatched titles. */
+  criterion: CriterionEdition[];
+}
+
+/** A Criterion Collection release; spine is null for releases without a number. */
+export interface CriterionEdition {
+  spine: number | null;
+  url: string;
 }
 
 export interface Item {
@@ -213,6 +221,8 @@ export interface SeriesPart {
   copies: OwnedCopy[];
   /** On the wishlist. */
   wanted: boolean;
+  /** The movie's Criterion Collection releases. */
+  criterion: CriterionEdition[];
 }
 
 /** Loads a series for a series list; null when it is not available (the static export without TMDB). */

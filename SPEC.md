@@ -148,7 +148,8 @@ this?" while looking at a disc sale in another tab.
   A year in the search matches the release year ±1. No match says plainly "Not in
   your collection".
 - `#/library?q=…` opens with a search, so it can be set up as a browser keyword search.
-- Filters: best format, movies or series. Sort: title (ignoring a leading
+- Filters: best format, movies or series, and "Criterion" (titles with a
+  Criterion Collection edition). Sort: title (ignoring a leading
   "The"/"A"/"An"), year, recently added.
 - Selecting a card lists the discs that hold it, each linking to the item detail.
 - **Series.** A movie in a TMDB collection belongs to that series ("Indiana Jones
@@ -159,6 +160,19 @@ this?" while looking at a disc sale in another tab.
   series ("4 of 5 owned"), with announced movies marked as upcoming rather than
   missing. A movie that isn't owned shows "on wishlist", or a small + that adds
   it to the wishlist with the default formats and no price cap.
+- **Criterion editions.** A movie that has a Criterion Collection release is
+  marked wherever it appears: the card ("· Criterion"), the library panel, the
+  item detail, series lists and the wishlist, linking to its page on
+  criterion.com with the spine number. When the best copy owned is a DVD the
+  mark reads as an upgrade, and the Criterion and DVD filters together list
+  the upgrades worth making.
+  - The list is a committed JSON snapshot (`internal/criterion/criterion.json`),
+    rebuilt by hand with `task criterion-import` from the page saved in a
+    browser, since criterion.com's Cloudflare challenge blocks scripts. Films
+    are matched to TMDB ids at import time, so the hint joins on the TMDB id;
+    TV series, anthologies and box sets are not matched.
+  - The catalogue doesn't know whether the disc owned *is* the Criterion
+    edition, so a Criterion Blu-ray still shows the mark (without the upgrade).
   - The collection is looked up in the background (`GET /movie/{id}`) for every
     matched movie, however it was saved, including titles saved before series
     existed. TMDB's collections are curated by its users, so coverage is uneven,
@@ -186,7 +200,7 @@ same Library (search, series matching, filters, sort, the title panel and its
 series list) without links into the catalogue or a wishlist.
 
 - Public, so its data is an allowlist: identified discs only, with their titles,
-  formats, series and capture date (no time). Barcodes, notes, photos, items in
+  formats, series, Criterion editions and capture date (no time). Barcodes, notes, photos, items in
   review and the wishlist stay out.
 - Posters are loaded from TMDB's image CDN; the footer carries TMDB's attribution.
 - Series lists are a snapshot from TMDB at export time.

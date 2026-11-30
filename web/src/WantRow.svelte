@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import CriterionLink from './CriterionLink.svelte';
   import { WANT_FORMATS, ago, deleteWant, euros, posterURL, updateWant, type Offer, type Want } from './api';
 
   let { want, onchanged }: { want: Want; onchanged: () => void } = $props();
@@ -99,6 +100,9 @@
           >{/if}
         {#if want.title.year}<span class="year">{want.title.year}</span>{/if}
       </h3>
+      {#if want.title.criterion.length > 0}
+        <CriterionLink editions={want.title.criterion} />
+      {/if}
       {#if want.owned_formats.length > 0}
         <span class="owned" title="Formats already on the shelf">Own: {want.owned_formats.join(', ')}</span>
       {/if}

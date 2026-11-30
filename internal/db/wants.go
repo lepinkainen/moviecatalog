@@ -159,6 +159,7 @@ func (s *Store) queryWants(ctx context.Context, clause string, args ...any) ([]*
 			return nil, fmt.Errorf("want %d created_at: %w", w.ID, err)
 		}
 		w.CreatedAt = t
+		w.Title.Criterion = criterionEditions(w.Title.MediaType, w.Title.TMDBID)
 		w.Formats = splitList(formats)
 		w.OwnedFormats = splitList(owned.String)
 		wants = append(wants, &w)

@@ -17,6 +17,7 @@ import (
 
 	"github.com/lepinkainen/moviecatalog/internal/backup"
 	"github.com/lepinkainen/moviecatalog/internal/criterion"
+	"github.com/lepinkainen/moviecatalog/internal/criterion/importer"
 	"github.com/lepinkainen/moviecatalog/internal/db"
 	"github.com/lepinkainen/moviecatalog/internal/export"
 	"github.com/lepinkainen/moviecatalog/internal/identify"
@@ -328,7 +329,7 @@ Flags:
 	if err != nil {
 		return err
 	}
-	releases, err := criterion.Parse(f)
+	releases, err := importer.Parse(f)
 	f.Close()
 	if err != nil {
 		return fmt.Errorf("%s: %w", *in, err)
@@ -346,7 +347,7 @@ Flags:
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	tmdb := &identify.TMDB{APIKey: key, HTTP: &http.Client{Timeout: 30 * time.Second}}
-	sum, err := criterion.Match(ctx, tmdb, releases, previous.Releases, 8)
+	sum, err := importer.Match(ctx, tmdb, releases, previous.Releases, 8)
 	if err != nil {
 		return err
 	}

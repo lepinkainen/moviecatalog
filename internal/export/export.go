@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lepinkainen/moviecatalog/internal/criterion"
 	"github.com/lepinkainen/moviecatalog/internal/db"
 	"github.com/lepinkainen/moviecatalog/internal/identify"
 	"github.com/lepinkainen/moviecatalog/internal/series"
@@ -93,6 +94,8 @@ type Title struct {
 	Series        *TitleSeries `json:"series"`
 	// Seasons are the seasons of a series the disc holds.
 	Seasons []int `json:"seasons"`
+	// Criterion lists the movie's Criterion Collection releases (public data).
+	Criterion []criterion.Edition `json:"criterion"`
 }
 
 // TitleSeries names the series a movie belongs to.
@@ -175,7 +178,7 @@ func collect(ctx context.Context, store *db.Store, opts Options, log *slog.Logge
 		for _, t := range it.Titles {
 			title := Title{ID: t.ID, TMDBID: t.TMDBID, MediaType: t.MediaType, Title: t.Title,
 				OriginalTitle: t.OriginalTitle, Year: t.Year, PosterPath: t.PosterPath,
-				Seasons: t.Seasons}
+				Seasons: t.Seasons, Criterion: t.Criterion}
 			if t.Series != nil {
 				title.Series = &TitleSeries{ID: t.Series.ID, Name: t.Series.Name}
 				if !slices.Contains(seriesIDs, t.Series.ID) {
