@@ -21,3 +21,6 @@
 
 # Local Taskfile settings (LAN_DOMAIN); keeps the private domain out of the repo.
 /.env
+
+# Saved copy of criterion.com/shop/browse/list, input to `task criterion-import`.
+/list.html
