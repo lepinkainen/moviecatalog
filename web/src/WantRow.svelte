@@ -83,6 +83,20 @@
         return o.availability;
     }
   }
+
+  /** The pill colour for an availability, or '' to show it as plain text. */
+  function availabilityPill(o: Offer): string {
+    switch (o.availability) {
+      case 'in_stock':
+        return 'tag in-stock';
+      case 'out_of_stock':
+        return 'tag sold-out';
+      case 'supplier_order':
+        return 'tag';
+      default:
+        return '';
+    }
+  }
 </script>
 
 <li class="row" class:has-deal={offers.some((o) => o.deal)}>
@@ -177,7 +191,7 @@
                 <span class="fmt">{o.format}</span>
                 <span class="store">{o.store}</span>
                 {#if o.condition === 'used'}<span class="tag used">Used</span>{/if}
-                <span class="avail">{availability(o)}</span>
+                <span class="avail {availabilityPill(o)}">{availability(o)}</span>
                 <span class="listing muted">{o.title}</span>
               </a>
               {#if o.history_url}
@@ -276,6 +290,18 @@
     color: var(--warn);
     border-color: var(--warn);
     background: color-mix(in srgb, var(--warn) 12%, transparent);
+  }
+
+  .tag.in-stock {
+    color: var(--accent-2-text);
+    border-color: var(--accent-2-text);
+    background: color-mix(in srgb, var(--accent-2-text) 12%, transparent);
+  }
+
+  .tag.sold-out {
+    color: var(--danger);
+    border-color: var(--danger);
+    background: color-mix(in srgb, var(--danger) 12%, transparent);
   }
 
   .edit {
@@ -445,6 +471,10 @@
   .avail {
     font-size: 0.85rem;
     color: var(--muted);
+  }
+
+  .avail.tag {
+    font-size: 0.8rem;
   }
 
   .listing {
