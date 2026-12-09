@@ -176,7 +176,7 @@
                 {/if}
                 <span class="fmt">{o.format}</span>
                 <span class="store">{o.store}</span>
-                {#if o.condition === 'used'}<span class="tag">Used</span>{/if}
+                {#if o.condition === 'used'}<span class="tag used">Used</span>{/if}
                 <span class="avail">{availability(o)}</span>
                 <span class="listing muted">{o.title}</span>
               </a>
@@ -270,6 +270,12 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     padding: 0.05rem 0.5rem;
+  }
+
+  .tag.used {
+    color: var(--warn);
+    border-color: var(--warn);
+    background: color-mix(in srgb, var(--warn) 12%, transparent);
   }
 
   .edit {
