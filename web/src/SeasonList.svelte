@@ -132,7 +132,7 @@
     {#if show.unsorted.length > 0}
       <p class="muted small">
         {show.unsorted.length} disc{show.unsorted.length === 1 ? ' does' : 's do'} not say which seasons
-        {show.unsorted.length === 1 ? 'it holds' : 'they hold'}. Tick them under “Correct this item”.
+        {show.unsorted.length === 1 ? 'it holds' : 'they hold'}.{#if !readonly} Tick them under “Correct this item”.{/if}
       </p>
     {/if}
   {/if}
