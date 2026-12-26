@@ -7,7 +7,7 @@ Description=moviecatalog backup
 Type=oneshot
 User=deploy
 Group=deploy
-ExecStart=/srv/apps/moviecatalog/moviecatalog backup -dir=/srv/backups/moviecatalog -keep=14
+ExecStart=/srv/apps/moviecatalog/moviecatalog backup -dir=/srv/backups/moviecatalog -keep=5
 Environment=MOVIECATALOG_DATA_DIR=/srv/data/moviecatalog
 
 NoNewPrivileges=yes
