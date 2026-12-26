@@ -1,6 +1,7 @@
 package identify
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -8,7 +9,9 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/lepinkainen/moviecatalog/internal/db"
 )
@@ -133,26 +136,141 @@ func (t *TMDB) get(ctx context.Context, path string, params url.Values, what str
 	return body, nil
 }
 
-// Movie returns the TMDB collection a movie belongs to, or nil when it is in none.
-func (t *TMDB) Movie(ctx context.Context, id int64) (*db.Series, error) {
+// Movie returns the TMDB collection a movie belongs to, if any, and its credits.
+func (t *TMDB) Movie(ctx context.Context, id int64) (db.TitleDetails, error) {
 	what := fmt.Sprintf("tmdb movie %d", id)
-	body, err := t.get(ctx, "/movie/"+strconv.FormatInt(id, 10), nil, what)
+	body, err := t.get(ctx, "/movie/"+strconv.FormatInt(id, 10), url.Values{"append_to_response": {"credits"}}, what)
 	if err != nil {
-		return nil, err
+		return db.TitleDetails{}, err
 	}
 	var parsed struct {
 		Collection *struct {
 			ID   int64  `json:"id"`
 			Name string `json:"name"`
 		} `json:"belongs_to_collection"`
+		Credits struct {
+			Cast []struct {
+				ID        int64  `json:"id"`
+				Name      string `json:"name"`
+				Character string `json:"character"`
+				Order     int    `json:"order"`
+			} `json:"cast"`
+			Crew []struct {
+				ID         int64  `json:"id"`
+				Name       string `json:"name"`
+				Job        string `json:"job"`
+				Department string `json:"department"`
+			} `json:"crew"`
+		} `json:"credits"`
 	}
 	if err := json.Unmarshal(body, &parsed); err != nil {
-		return nil, fmt.Errorf("%s: %w", what, err)
+		return db.TitleDetails{}, fmt.Errorf("%s: %w", what, err)
 	}
-	if parsed.Collection == nil || parsed.Collection.ID == 0 {
-		return nil, nil
+	var details db.TitleDetails
+	if parsed.Collection != nil && parsed.Collection.ID != 0 {
+		details.Series = &db.Series{ID: parsed.Collection.ID, Name: parsed.Collection.Name}
 	}
-	return &db.Series{ID: parsed.Collection.ID, Name: parsed.Collection.Name}, nil
+	var credits creditList
+	for _, c := range parsed.Credits.Cast {
+		credits.add(db.Credit{PersonID: c.ID, Name: c.Name, Role: db.RoleActor, Detail: c.Character, Position: c.Order})
+	}
+	for i, c := range parsed.Credits.Crew {
+		if role := crewRole(c.Department, c.Job); role != "" {
+			credits.add(db.Credit{PersonID: c.ID, Name: c.Name, Role: role, Detail: c.Job, Position: i})
+		}
+	}
+	details.Credits = credits
+	return details, nil
+}
+
+// ShowDetails returns the credits of a TV series over all its seasons.
+func (t *TMDB) ShowDetails(ctx context.Context, id int64) (db.TitleDetails, error) {
+	what := fmt.Sprintf("tmdb tv %d credits", id)
+	body, err := t.get(ctx, "/tv/"+strconv.FormatInt(id, 10)+"/aggregate_credits", nil, what)
+	if err != nil {
+		return db.TitleDetails{}, err
+	}
+	var parsed struct {
+		Cast []struct {
+			ID    int64  `json:"id"`
+			Name  string `json:"name"`
+			Order int    `json:"order"`
+			Roles []struct {
+				Character string `json:"character"`
+			} `json:"roles"`
+			Episodes int `json:"total_episode_count"`
+		} `json:"cast"`
+		Crew []struct {
+			ID         int64  `json:"id"`
+			Name       string `json:"name"`
+			Department string `json:"department"`
+			Jobs       []struct {
+				Job      string `json:"job"`
+				Episodes int    `json:"episode_count"`
+			} `json:"jobs"`
+		} `json:"crew"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return db.TitleDetails{}, fmt.Errorf("%s: %w", what, err)
+	}
+	var credits creditList
+	for _, c := range parsed.Cast {
+		credit := db.Credit{PersonID: c.ID, Name: c.Name, Role: db.RoleActor, Position: c.Order, Episodes: &c.Episodes}
+		for _, r := range c.Roles {
+			credit.Detail = joinDetail(credit.Detail, r.Character)
+		}
+		credits.add(credit)
+	}
+	for i, c := range parsed.Crew {
+		for _, j := range c.Jobs {
+			if role := crewRole(c.Department, j.Job); role != "" {
+				credits.add(db.Credit{PersonID: c.ID, Name: c.Name, Role: role, Detail: j.Job, Position: i, Episodes: &j.Episodes})
+			}
+		}
+	}
+	return db.TitleDetails{Credits: credits}, nil
+}
+
+// crewRole returns the role a TMDB crew job is stored as, or "" when it is
+// not kept. Writers include the authors of the source ("Novel", "Characters");
+// the job is kept to tell them apart.
+func crewRole(department, job string) string {
+	switch {
+	case job == "Director" || job == "Co-Director":
+		return db.RoleDirector
+	case department == "Writing":
+		return db.RoleWriter
+	}
+	return ""
+}
+
+// creditList collects credits, merging those of one person in one role
+// (two characters, or screenplay and story).
+type creditList []db.Credit
+
+func (l *creditList) add(c db.Credit) {
+	if c.PersonID == 0 || c.Name == "" {
+		return
+	}
+	i := slices.IndexFunc(*l, func(o db.Credit) bool { return o.PersonID == c.PersonID && o.Role == c.Role })
+	if i < 0 {
+		*l = append(*l, c)
+		return
+	}
+	have := &(*l)[i]
+	have.Detail = joinDetail(have.Detail, c.Detail)
+	have.Position = min(have.Position, c.Position)
+	// The jobs may be on the same episodes, so the counts are not added up.
+	if have.Episodes != nil && c.Episodes != nil && *c.Episodes > *have.Episodes {
+		have.Episodes = c.Episodes
+	}
+}
+
+func joinDetail(list, detail string) string {
+	if list == "" || detail == "" || slices.Contains(strings.Split(list, ", "), detail) {
+		return cmp.Or(list, detail)
+	}
+	return list + ", " + detail
 }
 
 // Collection is a TMDB collection: the movies of a series.

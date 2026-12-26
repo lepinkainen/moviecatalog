@@ -2,11 +2,8 @@ package db
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"fmt"
 	"strings"
-	"time"
 )
 
 // Series is the TMDB collection a movie belongs to.
@@ -23,46 +20,6 @@ func SeriesName(collection string) string {
 		return trimmed
 	}
 	return name
-}
-
-// UncheckedMovie is a matched movie whose TMDB details have not been looked up yet.
-type UncheckedMovie struct {
-	TitleID int64
-	TMDBID  int64
-}
-
-// NextUncheckedMovie returns a matched movie whose collection has not been
-// looked up yet, or ErrNotFound when there is none.
-func (s *Store) NextUncheckedMovie(ctx context.Context) (*UncheckedMovie, error) {
-	var m UncheckedMovie
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, tmdb_id FROM titles
-		  WHERE media_type = ? AND tmdb_id IS NOT NULL AND details_checked_at IS NULL
-		  ORDER BY id LIMIT 1`, MediaMovie).Scan(&m.TitleID, &m.TMDBID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrNotFound
-	}
-	if err != nil {
-		return nil, fmt.Errorf("next unchecked movie: %w", err)
-	}
-	return &m, nil
-}
-
-// SaveSeries records the collection of a title (nil when it is in none) and
-// marks the title as looked up.
-func (s *Store) SaveSeries(ctx context.Context, titleID int64, series *Series, now time.Time) error {
-	var id *int64
-	var name *string
-	if series != nil {
-		id, name = &series.ID, &series.Name
-	}
-	_, err := s.db.ExecContext(ctx,
-		`UPDATE titles SET collection_id = ?, collection_name = ?, details_checked_at = ? WHERE id = ?`,
-		id, name, now.UTC().Format(time.RFC3339), titleID)
-	if err != nil {
-		return fmt.Errorf("save series: %w", err)
-	}
-	return nil
 }
 
 // OwnedCopy is one disc holding a movie.

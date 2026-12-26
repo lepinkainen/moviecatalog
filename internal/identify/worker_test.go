@@ -45,6 +45,10 @@ type fakes struct {
 	// movies not in it are not found. movieStatus fails the lookup when set.
 	collections map[string]any
 	movieStatus int
+	// credits maps a TMDB movie id to its credits, and showCredits a series id
+	// to its aggregate credits.
+	credits     map[string]any
+	showCredits map[string]any
 	// shows maps a TMDB series id to its seasons as [number, air date] pairs;
 	// showStatus fails the lookup when set.
 	shows      map[string][][2]any
@@ -117,7 +121,16 @@ func (f *fakes) handler() http.Handler {
 			http.Error(w, `{"status_message":"not found"}`, http.StatusNotFound)
 			return
 		}
-		json.NewEncoder(w).Encode(map[string]any{"id": r.PathValue("id"), "belongs_to_collection": collection})
+		json.NewEncoder(w).Encode(map[string]any{"id": r.PathValue("id"), "belongs_to_collection": collection,
+			"credits": f.credits[r.PathValue("id")]})
+	})
+	mux.HandleFunc("GET /tv/{id}/aggregate_credits", func(w http.ResponseWriter, r *http.Request) {
+		credits, ok := f.showCredits[r.PathValue("id")]
+		if !ok {
+			http.Error(w, `{"status_message":"not found"}`, http.StatusNotFound)
+			return
+		}
+		json.NewEncoder(w).Encode(credits)
 	})
 	mux.HandleFunc("GET /tv/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if f.showStatus != 0 {

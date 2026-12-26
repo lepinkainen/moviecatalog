@@ -114,7 +114,7 @@ func seed(t *testing.T, store *db.Store) {
 		t.Fatal(err)
 	}
 
-	// The series finder has filed every Raiders title under Indiana Jones.
+	// The details finder has filed every Raiders title under Indiana Jones.
 	all, err := store.ListItems(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -122,7 +122,7 @@ func seed(t *testing.T, store *db.Store) {
 	for _, it := range all {
 		for _, ti := range it.Titles {
 			if ti.TMDBID != nil && *ti.TMDBID == 85 {
-				if err := store.SaveSeries(ctx, ti.ID, &db.Series{ID: 84, Name: "Indiana Jones"}, time.Now()); err != nil {
+				if err := store.SaveDetails(ctx, ti.ID, db.TitleDetails{Series: &db.Series{ID: 84, Name: "Indiana Jones"}}, time.Now()); err != nil {
 					t.Fatal(err)
 				}
 			}
