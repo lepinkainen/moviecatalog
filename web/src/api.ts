@@ -19,6 +19,8 @@ export interface Title {
   seasons: number[];
   /** The movie's Criterion Collection releases; empty for series and unmatched titles. */
   criterion: CriterionEdition[];
+  /** The whole title is on the wishlist and not yet collected; absent in the static export. */
+  wanted?: boolean;
 }
 
 /** A Criterion Collection release; spine is null for releases without a number. */

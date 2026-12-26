@@ -30,6 +30,19 @@ func (fx *fixture) wishes(t *testing.T) map[string]string {
 	return got
 }
 
+// titleWanted reports the wanted flag on the item's first title.
+func (fx *fixture) titleWanted(t *testing.T, itemID int64) bool {
+	t.Helper()
+	it, err := fx.store.GetItem(context.Background(), itemID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(it.Titles) == 0 {
+		t.Fatal("item has no titles")
+	}
+	return it.Titles[0].Wanted
+}
+
 func today() string { return time.Now().Format(time.DateOnly) }
 
 func TestIdentifiedDiscCollectsWish(t *testing.T) {
@@ -84,10 +97,17 @@ func TestLaterWishSurvivesOldDisc(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if fx.titleWanted(t, id) {
+		t.Error("title wanted after its wish was collected")
+	}
+
 	// Wishing again for the collected title (an upgrade to the DVD) makes it wanted again.
 	fx.wish(t, 16320, "Serenity", time.Now().Add(time.Hour))
 	if got := fx.wishes(t); got["Serenity"] != "" {
 		t.Fatalf("wishes = %v, want the upgrade wish open", got)
+	}
+	if !fx.titleWanted(t, id) {
+		t.Error("the DVD's title is not marked wanted with an open upgrade wish")
 	}
 	notes := "edited"
 	if err := fx.store.ApplyReview(context.Background(), id, db.ItemEdit{Notes: &notes}); err != nil {

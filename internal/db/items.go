@@ -73,6 +73,9 @@ type Title struct {
 	// Criterion lists the movie's Criterion Collection releases, from the
 	// embedded list; empty for series and unmatched titles.
 	Criterion []criterion.Edition `json:"criterion"`
+	// Wanted says the title (a whole movie or series, not one season) is on
+	// the wishlist and not yet collected.
+	Wanted bool `json:"wanted"`
 }
 
 // criterionEditions returns the Criterion releases of a title, never nil.
@@ -275,7 +278,10 @@ func (s *Store) queryTitles(ctx context.Context, clause string, args ...any) ([]
 		`SELECT t.id, it.item_id, t.tmdb_id, t.media_type, t.title, t.original_title, t.year, t.poster_path,
 		        t.collection_id, t.collection_name,
 		        (SELECT GROUP_CONCAT(s.season) FROM item_title_seasons s
-		          WHERE s.item_id = it.item_id AND s.title_id = it.title_id)
+		          WHERE s.item_id = it.item_id AND s.title_id = it.title_id),
+		        EXISTS (SELECT 1 FROM wants w JOIN titles wt ON wt.id = w.title_id
+		                 WHERE w.collected_on IS NULL AND w.season IS NULL
+		                   AND wt.media_type = t.media_type AND wt.tmdb_id = t.tmdb_id)
 		   FROM item_titles it JOIN titles t ON t.id = it.title_id `+clause, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query titles: %w", err)
@@ -288,7 +294,7 @@ func (s *Store) queryTitles(ctx context.Context, clause string, args ...any) ([]
 		var collectionID *int64
 		var collectionName, seasons *string
 		if err := rows.Scan(&t.ID, &t.ItemID, &t.TMDBID, &t.MediaType, &t.Title, &t.OriginalTitle, &t.Year, &t.PosterPath,
-			&collectionID, &collectionName, &seasons); err != nil {
+			&collectionID, &collectionName, &seasons, &t.Wanted); err != nil {
 			return nil, fmt.Errorf("query titles: %w", err)
 		}
 		if collectionID != nil && collectionName != nil {

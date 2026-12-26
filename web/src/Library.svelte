@@ -19,6 +19,7 @@
   import SeasonList from './SeasonList.svelte';
   import CriterionLink from './CriterionLink.svelte';
   import SeriesList from './SeriesList.svelte';
+  import UpgradeWish from './UpgradeWish.svelte';
 
   /**
    * selected: the title id from the URL whose discs are shown in the side panel.
@@ -470,6 +471,10 @@
         </p>
         <p>
           Best owned: <strong>{current.best ?? 'unknown format'}</strong>
+          <!-- A movie in a series gets its upgrade button in the series list. -->
+          {#if current.best === 'DVD' && t.media_type === 'movie' && !t.series && !readonly}
+            <UpgradeWish title={t} />
+          {/if}
           {#if current.unconfirmed}<span class="review">· still in review</span>{/if}
         </p>
 

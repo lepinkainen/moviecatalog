@@ -5,6 +5,7 @@
   import SeasonList from './SeasonList.svelte';
   import CriterionLink from './CriterionLink.svelte';
   import SeriesList from './SeriesList.svelte';
+  import UpgradeWish from './UpgradeWish.svelte';
 
   let { id }: { id: number } = $props();
 
@@ -127,6 +128,8 @@
             {/if}
             {#if t.series}
               · <a href="#/library?q={encodeURIComponent(t.series.name)}">{t.series.name}</a>
+            {:else if t.media_type === 'movie' && item.format === 'DVD' && item.status === 'identified'}
+              · <UpgradeWish title={t} />
             {/if}
           </div>
         {:else}
