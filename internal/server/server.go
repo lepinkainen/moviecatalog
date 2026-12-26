@@ -101,6 +101,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/sync", s.handleSync)
 	mux.HandleFunc("GET /api/series/{id}", s.handleGetSeries)
 	mux.HandleFunc("GET /api/shows/{id}", s.handleGetShow)
+	mux.Handle("/mcp", s.mcpHandler())
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		s.writeError(w, http.StatusNotFound, "not found")
 	})

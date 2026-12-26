@@ -212,6 +212,23 @@ series list) without links into the catalogue or a wishlist.
 - Re-running replaces the previous export and leaves other files in the
   directory (a `CNAME`, `robots.txt`) alone.
 
+### Asking an AI assistant (MCP)
+
+`/mcp` on the server is a Model Context Protocol endpoint, so a chat bot
+(metalclaw) can answer questions such as "do I own Die Hard?" and "do I have the
+whole Twilight series?".
+
+- Read only: it cannot add, change or delete discs, and has no wishlist access.
+- Actors, directors and writers are stored per title from TMDB (`title_credits`),
+  looked up in the background for every new title. Only the assistant uses them
+  so far. Writers include the authors of the source, with the job kept ("Novel").
+- One tool finds discs by actor, director and writer, together or alone.
+- One tool looks up a title and says which movies or seasons of its series are
+  owned and missing; another lists and counts by format, type and year.
+- Announced but unreleased movies do not count as missing. When TMDB cannot be
+  reached, the series' status is "unknown", never "complete".
+- No authentication, like the rest of the app: home network only.
+
 ## Wishlist and offers (phase 2)
 
 The catalogue will run on a VPS behind Tailscale, reachable from anywhere. It

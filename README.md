@@ -36,6 +36,12 @@ authentication, so run it only on a trusted network.
 | `MOVIECATALOG_DATA_DIR` | Database and photos, default `data` |
 | `WATCHER_URL` | shelfwatch base URL, for wishlist offers (optional) |
 
+### MCP
+
+`http://<host>:8080/mcp` is a read-only MCP server (streamable HTTP) for asking
+an AI assistant about the collection: what is owned, in which format, what
+is missing from a series, and by actor, director or writer. It cannot change anything. Series need `TMDB_API_KEY`.
+
 ### Static export
 
 ```sh
