@@ -36,6 +36,7 @@
 <svelte:window onhashchange={() => (route = parse(location.hash))} />
 
 <nav aria-label="Primary">
+  <img src="/favicon.svg" width="32" height="32" alt="Movie Catalog" />
   <a href="#/capture" aria-current={route.page === 'capture' ? 'page' : undefined}>Capture</a>
   <a href="#/items" aria-current={route.page === 'catalogue' || route.page === 'item' ? 'page' : undefined}
     >Catalogue</a
@@ -65,10 +66,16 @@
 <style>
   nav {
     display: flex;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 0.25rem;
     padding: 0.5rem 1rem;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
+  }
+
+  img {
+    margin-right: 0.5rem;
   }
 
   a {
@@ -82,5 +89,24 @@
   a[aria-current='page'] {
     color: var(--text);
     background: var(--bg);
+  }
+
+  @media (max-width: 30rem) {
+    nav {
+      padding-inline: 0.5rem;
+      gap: 0;
+      justify-content: space-between;
+      font-size: 0.875rem;
+    }
+
+    img {
+      width: 26px;
+      height: 26px;
+      margin-right: 0;
+    }
+
+    a {
+      padding-inline: 0.25rem;
+    }
   }
 </style>

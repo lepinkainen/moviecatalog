@@ -1,5 +1,6 @@
 <script lang="ts">
   import Library from './Library.svelte';
+  import logo from '../public/favicon.svg';
   import type { LibraryItem, Series, Show } from './api';
   import { parseLibraryHash, type LibraryRoute } from './route';
 
@@ -39,7 +40,12 @@
 <svelte:window onhashchange={() => (route = parse())} />
 
 <header>
-  <h1><a href="#/library">{info?.title ?? ''}</a></h1>
+  <h1>
+    <a href="#/library">
+      <img src={logo} width="32" height="32" alt="" />
+      {info?.title ?? ''}
+    </a>
+  </h1>
   {#if info}
     <span class="muted">Updated {new Date(info.generated_at).toLocaleDateString()}</span>
   {/if}
@@ -63,7 +69,7 @@
   header {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
     gap: 0.25rem 1rem;
     padding: 0.75rem 1rem;
     border-bottom: 1px solid var(--border);
@@ -76,6 +82,9 @@
   }
 
   h1 a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
     color: inherit;
     text-decoration: none;
   }
